@@ -145,7 +145,7 @@ function OutputFiles = Run(sProcess, sInputs)
             OPTIONS = tempalte_OPTIONS;
 
             % Step 0 - load data
-            [time, data, iOrigTime]     = getData(sInputs(iFile), OPTIONS, sClusters(iCluster));
+            [time, data, iOrigTime, selected_channels]     = getData(sInputs(iFile), OPTIONS, sClusters(iCluster));
             OPTIONS.mandatory.DataTime  = time; 
             
             sizePerSample = prod([size(data, 2), 1+OPTIONS.wavelet.nb_levels]);
@@ -195,6 +195,8 @@ function OutputFiles = Run(sProcess, sInputs)
             OPTIONS.title_tf  = sprintf('%s - %s', matlab.lang.makeValidName(sClusters(iCluster).Label), OPTIONS.title_tf);
             
             % Step 6. Save in Brainstorm
+            fprintf('Tf-nirs > Saving to database ')
+
             nfreq = length(OPTIONS.wavelet.freqs_analyzed);
             nTime = length(time);
             
@@ -211,7 +213,7 @@ function OutputFiles = Run(sProcess, sInputs)
                 sDataOut.Leff       = meanvar_estimator.Count;
             else
                 sDataOut.TF = permute(TF, [1, 3, 2]); % nChannels x nTime x nFreq
-                sDataOut.RowNames   = sClusters(iCluster).Sensors;
+                sDataOut.RowNames   = selected_channels;
             end
 
             sDataOut.ref       = ref;
@@ -241,7 +243,8 @@ function OutputFiles = Run(sProcess, sInputs)
             % Register in database
             db_add_data(sInputs(iFile).iStudy, OutputFile, sDataOut);
             OutputFiles{end+1} = OutputFile;
-
+            
+            fprintf(' Done. \n')
             bst_progress('inc', 1);
         end
 
