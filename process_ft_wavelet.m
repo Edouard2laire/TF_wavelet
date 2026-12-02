@@ -102,6 +102,8 @@ function sProcess = GetDescription()
     sProcess.options.measure.Group    = 'output';
 
     sProcess.options.save_avg.Comment = 'Compute the average accross channels/vertex';
+    sProcess.options.save_avg.InputTypes = {'data'};
+    sProcess.options.save_avg.Group    = 'output';
     sProcess.options.save_avg.Type    = 'checkbox';
     sProcess.options.save_avg.Value   = 1;
 
@@ -243,7 +245,7 @@ function OutputFiles = Run(sProcess, sInputs)
             % Register in database
             db_add_data(sInputs(iFile).iStudy, OutputFile, sDataOut);
             OutputFiles{end+1} = OutputFile;
-            
+
             fprintf(' Done. \n')
             bst_progress('inc', 1);
         end
@@ -279,8 +281,13 @@ function [OPTIONS, selected_clusters, TimeWindow] = getOptions(sProcess)
     if isfield(sProcess.options, 'sensortypes')
         OPTIONS.channelTypes                = sProcess.options.sensortypes.Value;
     end
-
-    OPTIONS.save_avg = sProcess.options.save_avg.Value;
+    
+    if isfield(sProcess.options, 'save_avg')
+        OPTIONS.save_avg = sProcess.options.save_avg.Value;
+    else
+        OPTIONS.save_avg  = true;
+    end
+    
 end
 
 function sClusters = getClusters(ChannelFile, selected_clusters)
