@@ -68,6 +68,7 @@ function OutputFiles = Run(sProcess, sInputs)
     ProcessOptions = bst_get('ProcessOptions');
     MaxSizeDouble = ProcessOptions.MaxBlockSize;
 
+    bst_progress('start', 'Running Time-Frequency Analysis', 'Running Time-Frequency Analysis', 0, 130*length(selected_scouts)*length(sInputs));
     for iCluster = 1:length(selected_scouts) 
 
         sROI    = selected_scouts(iCluster);
@@ -86,7 +87,6 @@ function OutputFiles = Run(sProcess, sInputs)
             blockSize   = min(max(floor(MaxSizeDouble / sizePerSample), 1), nSamples);
             nBlocks     = ceil(nSamples / blockSize);
 
-            bst_progress('start', 'Running Time-Frequency Analysis', 'Running Time-Frequency Analysis', 0, nBlocks);
             
             % Initialize mean estimator
             [data_cortex, iOrigTime, OPTIONS]  = getData(sData , OPTIONS, vertex(1));
@@ -114,7 +114,7 @@ function OutputFiles = Run(sProcess, sInputs)
         
                 % Step 3 - Average accross vertex
                 meanvar_estimator.update(power);
-                bst_progress('inc', 1);
+                bst_progress('inc', floor(blockSize*100/nSamples));
             end
 
             wData = reshape(meanvar_estimator.Mean, [1, 1+OPTIONS.wavelet.nb_levels, sum(iOrigTime)]);
@@ -128,6 +128,9 @@ function OutputFiles = Run(sProcess, sInputs)
     
             OPTIONS.title_tf  = sprintf('%s - %s', strrep(sROI.Label,'_',' '), OPTIONS.title_tf);
     
+            % Step 5. Save in Brainstorm
+            fprintf('Tf-nirs > Saving to database ')
+
             nfreq = length(OPTIONS.wavelet.freqs_analyzed);
             nTime = length(sData.Time);
             
@@ -164,6 +167,10 @@ function OutputFiles = Run(sProcess, sInputs)
             % Register in database
             db_add_data(sInputs(iFile).iStudy, OutputFile, sDataOut);
             OutputFiles{end+1} = OutputFile;
+
+            bst_progress('inc', 30);
+            fprintf(' Done. \n')
+
         end
     end
 

@@ -136,7 +136,7 @@ function OutputFiles = Run(sProcess, sInputs)
     MaxSizeDouble = ProcessOptions.MaxBlockSize;
 
     % Start of the main code
-    bst_progress('start', 'Running Time-Frequency Analysis', 'Running Time-Frequency Analysis', 0, length(sClusters)*length(sInputs));
+    bst_progress('start', 'Running Time-Frequency Analysis', 'Running Time-Frequency Analysis', 0, 130*length(sClusters)*length(sInputs));
 
     for iCluster = 1:length(sClusters) 
 
@@ -192,6 +192,8 @@ function OutputFiles = Run(sProcess, sInputs)
                 else
                     TF(iChannel, :, :) = power;
                 end
+
+                bst_progress('inc', round(blockSize*100/nSamples));
             end
 
             OPTIONS.title_tf  = sprintf('%s - %s', matlab.lang.makeValidName(sClusters(iCluster).Label), OPTIONS.title_tf);
@@ -245,12 +247,11 @@ function OutputFiles = Run(sProcess, sInputs)
             % Register in database
             db_add_data(sInputs(iFile).iStudy, OutputFile, sDataOut);
             OutputFiles{end+1} = OutputFile;
-
+            bst_progress('inc', 30);
             fprintf(' Done. \n')
-            bst_progress('inc', 1);
         end
-
     end 
+
     bst_progress('stop');
 end 
 
