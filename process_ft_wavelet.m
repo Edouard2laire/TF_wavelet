@@ -100,6 +100,11 @@ function sProcess = GetDescription()
     sProcess.options.measure.Type     = 'radio_linelabel';
     sProcess.options.measure.Value    = 'TeagerK';
     sProcess.options.measure.Group    = 'output';
+
+    sProcess.options.save_avg.Comment = 'Compute the average accross channels/vertex';
+    sProcess.options.save_avg.Type    = 'checkbox';
+    sProcess.options.save_avg.Value   = 1;
+
 end
 
 function s = str_pad(s, padsize)
@@ -150,7 +155,11 @@ function OutputFiles = Run(sProcess, sInputs)
             nBlocks     = ceil(nSamples / blockSize);
 
             % Initialize mean estimator
-            meanvar_estimator  = be_WelfordVariance( size(data, 1),  [1+OPTIONS.wavelet.nb_levels, sum(iOrigTime)]);
+            if  OPTIONS.save_avg
+                meanvar_estimator  = be_WelfordVariance( size(data, 1),  [1+OPTIONS.wavelet.nb_levels, sum(iOrigTime)]);
+            else
+                TF = zeros( size(data, 1), 1+OPTIONS.wavelet.nb_levels, sum(iOrigTime));
+            end
 
             % Initialize wavelet transform
             [Psi, OPTIONS] = be_cw_init(size(data, 2), OPTIONS);
@@ -175,8 +184,12 @@ function OutputFiles = Run(sProcess, sInputs)
                 fprintf('Tf-nirs [%d/%d]> Normalizing the power of each vertex... ', iBlock, nBlocks)
                 [power, ref(iChannel)] = be_scale_TF(power, ref(iChannel));
                 fprintf(' Done. \n')
-
-                meanvar_estimator.update(power);
+                
+                if  OPTIONS.save_avg
+                    meanvar_estimator.update(power);
+                else
+                    TF(iChannel, :, :) = power;
+                end
             end
 
             OPTIONS.title_tf  = sprintf('%s - %s', matlab.lang.makeValidName(sClusters(iCluster).Label), OPTIONS.title_tf);
@@ -190,12 +203,18 @@ function OutputFiles = Run(sProcess, sInputs)
             TFmask(:, is_zero) = 0;
              
             sDataOut            = db_template('timefreqmat');
-            sDataOut.TF(1, :, :)= meanvar_estimator.Mean'; % 1 x nTime x nFreq
-            sDataOut.Std(1, :, :)= meanvar_estimator.StdDev()'; % 1 x nTime x nFreq
-            sDataOut.RowNames   = {sClusters(iCluster).Label};
+            if OPTIONS.save_avg
+                sDataOut.TF(1, :, :)= meanvar_estimator.Mean'; % 1 x nTime x nFreq
+                sDataOut.Std(1, :, :)= meanvar_estimator.StdDev()'; % 1 x nTime x nFreq
+                sDataOut.RowNames   = {sClusters(iCluster).Label};
+                sDataOut.nAvg       = meanvar_estimator.Count;
+                sDataOut.Leff       = meanvar_estimator.Count;
+            else
+                sDataOut.TF = permute(TF, [1, 3, 2]); % nChannels x nTime x nFreq
+                sDataOut.RowNames   = sClusters(iCluster).Sensors;
+            end
+
             sDataOut.ref       = ref;
-            sDataOut.nAvg       = meanvar_estimator.Count;
-            sDataOut.Leff       = meanvar_estimator.Count;
             sDataOut.TFmask     = TFmask;
             sDataOut.DataType   = 'data';
             sDataOut.DataFile   = sInputs(iFile).FileName;
@@ -245,7 +264,8 @@ function [OPTIONS, selected_clusters, TimeWindow] = getOptions(sProcess)
     else
         TimeWindow = [];
     end
-    
+    OPTIONS.TimeWindow                  = TimeWindow;
+
     % General options
     OPTIONS.wavelet.vanish_moments      = sProcess.options.vanish_moments.Value{1} ;    % vanish moments
     OPTIONS.wavelet.order               = sProcess.options.order.Value{1} ;             % spectral decay
@@ -257,7 +277,7 @@ function [OPTIONS, selected_clusters, TimeWindow] = getOptions(sProcess)
         OPTIONS.channelTypes                = sProcess.options.sensortypes.Value;
     end
 
-    OPTIONS.TimeWindow                  = TimeWindow;
+    OPTIONS.save_avg = sProcess.options.save_avg.Value;
 end
 
 function sClusters = getClusters(ChannelFile, selected_clusters)
