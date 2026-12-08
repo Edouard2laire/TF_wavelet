@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="doc/logo.png" alt="tfnirs logo" width="200">
+</p>
+
 # TF_wavelet
 
 TF_wavelet is a plugin for [Brainstorm](https://neuroimage.usc.edu/brainstorm) that computes time-frequency decompositions using a continuous Morse wavelet transform. It is distributed in Brainstorm under the plugin name `tfnirs`.
